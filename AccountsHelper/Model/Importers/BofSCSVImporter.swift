@@ -13,6 +13,11 @@ class BofSCSVImporter: TxImporter {
     static var displayName: String = "BofS CSV Importer"
     static var account: ReconcilableAccounts = .unknown
     static var importType: ImportType = .csv
+    
+    private enum CSVAmountFormat {
+        case singleAmount
+        case debitCredit
+    }
 
     // MARK: --- importTransactions
     @MainActor
@@ -37,6 +42,30 @@ class BofSCSVImporter: TxImporter {
             let csvData = try String(contentsOf: fileURL, encoding: .utf8)
             let rows = parseCSV(csvData: csvData)
             guard let headers = rows.first else { return importSummary }
+            
+            let normalizedHeaders = headers.map {
+                $0.trimmingCharacters(in: .whitespacesAndNewlines)
+                    .lowercased()
+            }
+
+            let amountFormat: CSVAmountFormat
+
+            if normalizedHeaders.contains("amount") {
+                amountFormat = .singleAmount
+            } else if normalizedHeaders.contains("debit amount"),
+                      normalizedHeaders.contains("credit amount") {
+                amountFormat = .debitCredit
+            } else {
+                importSummary.errorMessage = """
+                    Unrecognised BofS CSV amount format.
+
+                    Columns found:
+                    \(headers.joined(separator: ", "))
+                    """
+                return importSummary
+            }
+
+            print("BofS CSV format: \(amountFormat)")
             
             guard
                 let accountIndex = headers.firstIndex(where: { $0.lowercased() == "account number" }),
@@ -93,6 +122,15 @@ class BofSCSVImporter: TxImporter {
                     case "transaction description":
                         newTx.payee = value
                         newTx.category = matcher.matchCategory(for: value)
+                       
+                    // Note some BofS CSVs have just amount and others have debit and credit columns.
+                    case "amount":
+                        if let amount = Decimal(
+                            string: value.replacingOccurrences(of: ",", with: "")
+                        ) {
+                            newTx.txAmount = -amount
+                            newTx.debitCredit = amount < 0 ? .DR : .CR
+                        }
 
                     case "debit amount":
                         if let debit = Decimal(string: value.replacingOccurrences(of: ",", with: "")), debit > 0 {
@@ -229,7 +267,18 @@ class BofSCSVImporter: TxImporter {
             return importSummary
 
         } catch {
-            print("Failed to import BofS CSV: \(error)")
+            let nsError = error as NSError
+            let errorDetails = """
+                Failed to import BofS CSV
+
+                Error: \(error)
+                Description: \(error.localizedDescription)
+                Domain: \(nsError.domain)
+                Code: \(nsError.code)
+                UserInfo: \(nsError.userInfo)
+                """
+            print(errorDetails)
+            importSummary.errorMessage = error.localizedDescription
             return importSummary
         }
     }

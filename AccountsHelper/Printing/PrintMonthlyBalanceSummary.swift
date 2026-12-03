@@ -113,12 +113,12 @@ extension ReconcilliationListView {
         report.append( reportLineForATotal(descr: "Other Income", category: .OtherIncomePV, account: .BofSPV_82))
         
         report.append("\nBofS Joint Transfers to/from Current Assets\n")
-        report.append( reportLineForATotal(descr: "T/F to TMB Japan", category: .ToTMB, account: .BofSPV_82))
-        report.append( reportLineForATotal(descr: "T/F to BofS Classic", category: .ToBofSCA_64, account: .BofSPV_82))
-        report.append( reportLineForATotal(descr: "T/F to ItMk", category: .ToItMkEquity, account: .BofSPV_82))
-        report.append( reportLineForATotal(descr: "T/F to General Hold", category: .ToBofSYP_06, account: .BofSPV_82))
-        report.append( reportLineForATotal(descr: "T/F to UKL Cash", category: .ToCashUKL, account: .BofSPV_82))
-//        report.append( reportLineForATotal(descr: "T/F to Mum", category: .OtherIncome, account: .BofSPV_82))
+        report.append( reportLineForATotal(descr: "T/F to TMB Japan", category: .ToTMB, account: .BofSPV_82, reverseSign: true))
+        report.append( reportLineForATotal(descr: "T/F to BofS Classic", category: .ToBofSCA_64, account: .BofSPV_82, reverseSign: true))
+        report.append( reportLineForATotal(descr: "T/F to ItMk", category: .ToItMkEquity, account: .BofSPV_82, reverseSign: true))
+        report.append( reportLineForATotal(descr: "T/F to General Hold", category: .ToBofSYP_06, account: .BofSPV_82, reverseSign: true))
+        report.append( reportLineForATotal(descr: "T/F to UKL Cash", category: .ToCashUKL, account: .BofSPV_82, reverseSign: true))
+//        report.append( reportLineForATotal(descr: "T/F to Mum", category: .OtherIncome, account: .BofSPV_82, true))
 
         report.append("\nBofS Classic Asset Transfers\n")
         report.append( reportLineForATotal(descr: "T/F To A J Bell", category: .ToAJBell, account: .BofSCA_64))
@@ -328,7 +328,7 @@ extension ReconcilliationListView {
 extension ReconcilliationListView {
     
     /// Returns a single report line for the total of a given category and account in the current period.
-    func reportLineForATotal(descr: String, category: Category, account: ReconcilableAccounts) -> String {
+    func reportLineForATotal(descr: String, category: Category, account: ReconcilableAccounts, reverseSign: Bool = false ) -> String {
         // Resolve current period
         guard let (month, year) = resolveSelectedPeriod(),
               category != .unknown else {
@@ -374,14 +374,12 @@ extension ReconcilliationListView {
         
         print(transactionsForCategory.count)
 
-        
-        
         // Sum amounts in account currency
         let totalAmount = transactionsForCategory.reduce(Decimal(0)) { sum, tx in
             sum + tx.convertToPaymentCurrency(amount: tx.txAmount)
         }
         
-        let amountStr = AmountFormatter.anyAmountAsString(amount: totalAmount, currency: account.currency, withSymbol: .always)
+        let amountStr = AmountFormatter.anyAmountAsString(amount: reverseSign ? -totalAmount : totalAmount, currency: account.currency, withSymbol: .always)
         
         // Align with opening/previous column
         let openingColumn = 40

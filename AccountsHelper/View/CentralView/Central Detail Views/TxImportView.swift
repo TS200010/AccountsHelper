@@ -110,15 +110,31 @@ struct TxImportView<Importer: TxImporter>: View {
                 }
             )
             
-            statusMessage = "Import complete.\n\nProcessed \(importSummary.processedCount) transactions\n"
-            statusMessage += "Duplicates skipped: \(importSummary.exactDuplicateCount)\n"
-            statusMessage += "Merged: \(importSummary.mergedCount)\n"
-            statusMessage += "Kept Existing: \(importSummary.keepExistingCount)\n"
-            statusMessage += "Kept New: \(importSummary.keepNewCount)\n"
-            statusMessage += "Kept Both: \(importSummary.keepBothCount)"
-            if importSummary.processedCount == 0 {
-                statusMessage += "\n\nNo transactions processed. Did you export all Columns?"
+            if let errorMessage = importSummary.errorMessage {
+                statusMessage = errorMessage
+            } else {
+                statusMessage = "Import complete.\n\nProcessed \(importSummary.processedCount) transactions\n"
+
+                statusMessage += "Duplicates skipped: \(importSummary.exactDuplicateCount)\n"
+                statusMessage += "Merged: \(importSummary.mergedCount)\n"
+                statusMessage += "Kept Existing: \(importSummary.keepExistingCount)\n"
+                statusMessage += "Kept New: \(importSummary.keepNewCount)\n"
+                statusMessage += "Kept Both: \(importSummary.keepBothCount)"
+
+                if importSummary.processedCount == 0 {
+                    statusMessage += "\n\nNo transactions processed. Did you export all Columns?"
+                }
             }
+            
+//            statusMessage = "Import complete.\n\nProcessed \(importSummary.processedCount) transactions\n"
+//            statusMessage += "Duplicates skipped: \(importSummary.exactDuplicateCount)\n"
+//            statusMessage += "Merged: \(importSummary.mergedCount)\n"
+//            statusMessage += "Kept Existing: \(importSummary.keepExistingCount)\n"
+//            statusMessage += "Kept New: \(importSummary.keepNewCount)\n"
+//            statusMessage += "Kept Both: \(importSummary.keepBothCount)"
+//            if importSummary.processedCount == 0 {
+//                statusMessage += "\n\nNo transactions processed. Did you export all Columns?"
+//            }
         }
     }
 }

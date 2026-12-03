@@ -34,6 +34,7 @@ struct ImportSummary {
     var keepExistingCount: Int
     var keepNewCount: Int
     var keepBothCount: Int
+    var errorMessage: String? = nil
 }
 
 // MARK: --- IxImporter Protocol
